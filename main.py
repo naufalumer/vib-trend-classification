@@ -1,14 +1,10 @@
 import json, math, os, statistics as st
-
 L = math.log
-
 def med(a):
     return st.median(a)
-
 def solve(t, v):
     n = len(t)
     y = [L(x) for x in v]
-    # --- floor (inactive) readings: local rule OR global+run rule ---
     loc = []
     for i in range(n):
         a = max(0, i - 7); b = min(n, i + 8)
@@ -30,7 +26,6 @@ def solve(t, v):
             i = j
         else:
             i += 1
-    # isolated non-low reading flanked by floor readings = glitched floor
     for i in range(1, n - 1):
         if not low[i] and low[i - 1] and low[i + 1]:
             run[i] = True
@@ -42,7 +37,6 @@ def solve(t, v):
     m = len(at)
     if m < 15 or at[-1] - at[0] < 14:
         return "insufficient_data", None
-    # --- level series: 80th pct of nearest 21 active readings ---
     u = []
     for i in range(m):
         a = min(max(0, i - 10), max(0, m - 21)); b = min(m, a + 21)
@@ -50,7 +44,6 @@ def solve(t, v):
         u.append(s[int(0.8 * (len(s) - 1))])
     early = med(u[:max(5, m // 10)])
     late = med(u[-max(5, m // 5):])
-
     def classify(k):
         pm = med(u[max(0, k - 20):k]) if k > 0 else u[0]
         j = None
@@ -79,8 +72,6 @@ def solve(t, v):
             return "spike_recovery", onset
         if abs(late - pm) < L(1.12):
             return "no_change", None
-        # rise vs step: is the level still climbing in the last stretch?
-        # line fit over the last 25% of post-onset readings (log level vs time)
         nn = len(post)
         q0 = max(0, nn - max(5, nn // 4))
         xs = at[j + q0:j + nn]
@@ -96,7 +87,6 @@ def solve(t, v):
         if gain > L(1.08) or late > midlev + L(1.06):
             return "sustained_rise", onset
         return "step_stable", onset
-
     for i in range(m):
         pre = u[max(0, i - 25):i]
         if len(pre) < 10 or u[i] <= med(pre) + L(1.14):
@@ -117,7 +107,6 @@ def solve(t, v):
     if len(tail) >= 2 and ay[-1] > pre + L(1.2):
         return "insufficient_data", None
     return "no_change", None
-
 def main():
     ind = os.environ.get("MAKEFUN_INPUT_DIR", "/input")
     outd = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
@@ -130,6 +119,5 @@ def main():
         os.makedirs(outd, exist_ok=True)
         with open(os.path.join(outd, fn[:-3] + ".out"), "w") as f:
             f.write(json.dumps({"label": lab, "onset_time": on}) + "\n")
-
 if __name__ == "__main__":
     main()
